@@ -24,20 +24,17 @@ class BottomControl extends StatelessWidget {
         return Material(
           color: value,
           child: SizedBox(
-            // 比按钮行高出的余量：进度条 20 + 播放/暂停按钮 66。
-            height: 92,
+            // 播放/暂停按钮 60 + 上下各 8 的内边距 = 76，桌面布局还要加上
+            // 进度条 20 和下移的 6。
+            height: 102,
             child: Row(
               children: [
                 Expanded(flex: 2, child: currentSongTile(context)),
 
                 if (isMobile) ...[
-                  Expanded(
-                    flex: 2,
-                    child: Row(
-                      mainAxisAlignment: .center,
-                      children: [...playControls(), SizedBox(width: 10)],
-                    ),
-                  ),
+                  // 手机上按钮组比左右两块更需要宽度，五颗按钮至少要
+                  // 5 * 48，按 2:2:2 分配时窄一些的横屏会挤不下。
+                  Expanded(flex: 3, child: playControlsRow()),
                   Expanded(
                     flex: 2,
                     child: Padding(
@@ -58,10 +55,7 @@ class BottomControl extends StatelessWidget {
                             child: bottomSeekBar(),
                           ),
                         ),
-                        Row(
-                          mainAxisAlignment: .center,
-                          children: playControls(),
-                        ),
+                        playControlsRow(),
                       ],
                     ),
                   ),
@@ -144,18 +138,36 @@ class BottomControl extends StatelessWidget {
     );
   }
 
-  List<Widget> playControls() {
-    return [
-      playModeButton(40),
+  /// 播放控制按钮行。每颗 IconButton 左右各有 8 的内边距、并且至少占 48 宽，
+  /// 固定尺寸在窄屏横屏时整行会溢出、把右侧的按钮挤出可视区域，所以按钮尺寸
+  /// 按可用宽度收缩；万一还是放不下，再由 FittedBox 兜底等比缩小。
+  Widget playControlsRow() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 四个小按钮 + 放大 50% 的播放/暂停：4 * (s + 16) + 1.5 * s + 16。
+        final small = ((constraints.maxWidth - 80) / 5.5)
+            .clamp(32.0, 40.0)
+            .toDouble();
+        final large = small * 1.5;
+        return FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              playModeButton(small),
 
-      skip2PreviousButton(40),
+              skip2PreviousButton(small),
 
-      playOrPauseButton(50),
+              playOrPauseButton(large),
 
-      skip2NextButton(40),
+              skip2NextButton(small),
 
-      showPlayQueueButton(40),
-    ];
+              showPlayQueueButton(small),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Widget otherControls() {
